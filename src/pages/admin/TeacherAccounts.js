@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/Dialog";
+import Monogram from "../../components/Monogram";
 import { EmptyState, ErrorState, ListSkeleton } from "../../components/States";
 import { useSession } from "../../context/SessionContext";
 import { useData } from "../../data/DataContext";
@@ -69,9 +70,12 @@ export default function TeacherAccounts({ faculty, accounts, applicants, waiting
               const selectId = `link-${u.uid}`;
               return (
                 <li key={u.uid} className="account-row">
-                  <div className="account-who">
-                    <h3 className="account-row-name">{u.name || "No name given"}</h3>
-                    <p className="muted">{u.email}</p>
+                  <div className="account-who person">
+                    <Monogram name={u.name || u.email} />
+                    <div className="person-text">
+                      <h3 className="account-row-name">{u.name || "No name given"}</h3>
+                      <p className="muted">{u.email}</p>
+                    </div>
                   </div>
                   <div className="field account-link">
                     <label htmlFor={selectId}>Directory entry</label>
@@ -122,9 +126,12 @@ export default function TeacherAccounts({ faculty, accounts, applicants, waiting
           <ul className="account-list">
             {accounts.data.map((a) => (
               <li key={a.id} className="account-row">
-                <div className="account-who">
-                  <h3 className="account-row-name">{a.name}</h3>
-                  <p className="muted">{a.email}</p>
+                <div className="account-who person">
+                  <Monogram name={a.name || a.email} />
+                  <div className="person-text">
+                    <h3 className="account-row-name">{a.name}</h3>
+                    <p className="muted">{a.email}</p>
+                  </div>
                 </div>
                 <p className="account-entry">
                   {entryById[a.directoryId]

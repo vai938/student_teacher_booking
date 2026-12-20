@@ -1,12 +1,19 @@
-/** Wordmark: a 3×3 timetable with one booked cell. */
+/** Wordmark: an oxblood timetable tile with one slot taken. */
+export function LogoMark({ size = 28, className = "" }) {
+  return (
+    <svg className={`logo-mark ${className}`} width={size} height={size} viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+      <rect width="28" height="28" rx="7.5" fill="#7b1e2b" />
+      <path d="M6 9.5h16M6 14h16M6 18.5h16" stroke="#fff" strokeOpacity="0.32" strokeWidth="1.2" />
+      <path d="M11 6v16" stroke="#fff" strokeOpacity="0.32" strokeWidth="1.2" />
+      <rect x="13" y="10.6" width="9" height="6.8" rx="1.8" fill="#fff" />
+    </svg>
+  );
+}
+
 export default function Logo({ className = "" }) {
   return (
     <span className={`logo ${className}`}>
-      <svg className="logo-mark" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
-        <rect x="0.75" y="0.75" width="24.5" height="24.5" rx="5" fill="#fff" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M9 1v24M17 1v24M1 9h24M1 17h24" stroke="currentColor" strokeWidth="1.2" opacity="0.35" />
-        <rect x="10" y="10" width="6" height="6" rx="1" fill="#f6dc4c" stroke="currentColor" strokeWidth="1.2" />
-      </svg>
+      <LogoMark />
       <span className="logo-word">CampusConnect</span>
     </span>
   );

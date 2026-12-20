@@ -1,4 +1,7 @@
-/* --- Weekly timetable ---------------------------------------------------- */
+/* --- Weekly timetable ----------------------------------------------------
+   A continuous calendar grid: hairline rules between days and slots, and
+   each booking drawn as an inset block with a coloured spine.
+--------------------------------------------------------------------------- */
 .tt-scroll {
   overflow-x: auto;
   margin: 0 -2px;
@@ -9,17 +12,17 @@
   width: 100%;
   min-width: 520px;
   border-collapse: separate;
-  border-spacing: 4px;
+  border-spacing: 0;
   table-layout: fixed;
 }
 
 .tt-corner,
 .tt-time {
-  width: 3.5rem;
+  width: 3.75rem;
 }
 
 .tt-head {
-  padding: 0 0 0.375rem;
+  padding: 0 0.625rem 0.75rem;
   text-align: left;
   font-weight: 400;
   vertical-align: bottom;
@@ -27,51 +30,71 @@
 
 .tt-head-name {
   display: block;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--ink-3);
 }
 
 .tt-head-num {
-  display: block;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  margin-left: -0.375rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
   font-size: 1.375rem;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variation-settings: "wdth" var(--w-condensed);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.tt-head.is-today .tt-head-name {
+  color: var(--oxblood);
 }
 
 .tt-head.is-today .tt-head-num {
-  color: var(--board);
-}
-
-.tt-head.is-today .tt-head-num::after {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 6px;
-  vertical-align: middle;
-  border-radius: 50%;
-  background: var(--board);
+  background: var(--oxblood);
+  color: #fff;
 }
 
 .tt-time {
-  padding-right: 0.25rem;
+  padding: 0.5rem 0.625rem 0 0;
   text-align: right;
   vertical-align: top;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--ink-3);
-  font-variation-settings: "wdth" var(--w-condensed);
-}
-
-/* Visual lunch break between the morning and afternoon blocks. */
-.tt-after-break > * {
-  padding-top: 0.875rem;
+  border-top: 1px solid var(--rule-solid);
 }
 
 .tt td {
-  padding: 0;
+  padding: 3px;
   vertical-align: top;
+  border-top: 1px solid var(--rule-solid);
+  border-left: 1px solid var(--rule-solid);
+}
+
+.tt tbody tr:last-child td,
+.tt tbody tr:last-child .tt-time {
+  border-bottom: 1px solid var(--rule-solid);
+}
+
+.tt td.is-today-col {
+  background: rgba(123, 30, 43, 0.028);
+}
+
+/* Lunch break between the morning and afternoon blocks: a stone band. */
+.tt-after-break > td,
+.tt-after-break > th {
+  padding-top: 13px;
+  background-image: linear-gradient(var(--stone) 0 10px, transparent 10px);
+}
+
+.tt-after-break > .tt-time {
+  padding-top: calc(13px + 0.5rem);
 }
 
 .tt-cell {
@@ -80,15 +103,16 @@
   flex-direction: column;
   justify-content: center;
   width: 100%;
-  min-height: 3.25rem;
-  padding: 0.375rem 0.5rem;
-  border: 1px solid var(--rule);
+  min-height: 3.125rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.625rem;
+  border: 1px solid transparent;
   border-radius: var(--r-cell);
-  background: var(--sheet);
+  background: transparent;
   text-align: left;
-  line-height: 1.2;
+  line-height: 1.25;
   overflow: hidden;
-  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease), transform 0.2s var(--ease-weighted);
 }
 
 .tt-cell-inner {
@@ -99,6 +123,7 @@
   position: relative;
   font-size: 0.8125rem;
   font-weight: 600;
+  letter-spacing: -0.005em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -113,90 +138,119 @@
   text-overflow: ellipsis;
 }
 
-button.tt-cell:hover {
-  border-color: var(--ink-3);
+button.tt-free:hover {
+  border-color: var(--oxblood-line);
+  border-style: dashed;
+  background: rgba(247, 236, 236, 0.55);
 }
 
 button.tt-free:hover::after {
-  content: attr(data-hint);
+  content: "+ " attr(data-hint);
   position: absolute;
-  inset: auto 0.5rem auto 0.5rem;
+  inset: auto 0.625rem auto 0.625rem;
   font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--board);
+  font-weight: 550;
+  color: var(--oxblood);
 }
 
 button.tt-free.is-selected:hover::after {
   content: none;
 }
 
+button.tt-cell:not(.tt-free):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -10px rgba(32, 26, 30, 0.45);
+}
+
+/* Office hours: an invitation to book, in the brand tint with an oxblood spine. */
 .tt-office {
-  background: var(--board-tint);
-  border-color: var(--board-line);
-  color: #1d3d34;
+  background: var(--oxblood-tint);
+  color: var(--oxblood-ink);
+  box-shadow: inset 3px 0 0 var(--oxblood);
+}
+
+.tt-office .tt-cell-detail {
+  color: var(--oxblood-ink);
 }
 
 .tt-booked {
-  background: repeating-linear-gradient(-45deg, #eef0ee 0 6px, #e5e8e5 6px 12px);
-  border-color: var(--rule);
+  background: repeating-linear-gradient(-45deg, #f3f0ec 0 5px, #ebe6e1 5px 10px);
   color: var(--ink-3);
 }
 
 .tt-past {
-  background: transparent;
-  border-style: dashed;
-  border-color: #e3e7e3;
+  background: rgba(32, 26, 30, 0.022);
 }
 
-.tt-pending {
+.tt-pending,
+.tt-mine {
   background: var(--pending-bg);
-  border-color: #ead48a;
+  color: var(--pending-ink);
+  box-shadow: inset 3px 0 0 #d39a32;
+}
+
+.tt-pending .tt-cell-detail,
+.tt-mine .tt-cell-detail {
+  color: var(--pending-ink);
 }
 
 .tt-approved {
-  background: var(--board);
-  border-color: var(--board);
+  background: var(--ivy);
   color: #fff;
+  box-shadow: 0 1px 2px rgba(31, 80, 57, 0.3);
 }
 
 .tt-approved .tt-cell-detail {
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .tt-completed {
   background: var(--completed-bg);
-  border-color: #d3d9de;
   color: var(--completed-ink);
+  box-shadow: inset 3px 0 0 #a9a2a6;
 }
 
-/* Highlighter: the student's own slots and the current selection.
-   The fill sweeps in left to right like a marker stroke. */
-.tt-mine,
-.tt-cell.is-selected {
-  border-color: #d9bf2b;
-  background-color: var(--sheet);
-  background-image: linear-gradient(100deg, var(--highlight) 0%, var(--highlight) 96%, rgba(246, 220, 76, 0.55) 100%);
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  color: var(--highlight-ink);
+/* The slot you have just picked: solid oxblood, set down with a little weight. */
+.tt-cell.is-selected,
+button.tt-cell.is-selected:hover {
+  background: var(--oxblood);
+  border-color: var(--oxblood);
+  border-style: solid;
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(123, 30, 43, 0.16), 0 10px 20px -12px rgba(94, 21, 32, 0.7);
+  animation: slot-pick 0.38s var(--ease-weighted) both;
 }
 
-.tt-cell.is-selected {
-  animation: highlighter 0.42s var(--ease) both;
-  box-shadow: 0 0 0 2px var(--ink);
-}
-
-.tt-mine .tt-cell-detail,
 .tt-cell.is-selected .tt-cell-detail {
-  color: var(--highlight-ink);
+  color: rgba(255, 255, 255, 0.85);
 }
 
-@keyframes highlighter {
-  from {
-    background-size: 0% 100%;
+/* Status changes (pending -> confirmed) play once when the state arrives. */
+.tt-cell.tt-approved.is-fresh,
+.tt-cell.tt-pending.is-fresh {
+  animation: slot-settle 0.6s var(--ease-weighted) both;
+}
+
+@keyframes slot-pick {
+  0% {
+    transform: scale(0.94);
   }
-  to {
-    background-size: 100% 100%;
+  60% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes slot-settle {
+  0% {
+    transform: scale(0.96);
+    filter: brightness(1.12);
+  }
+  100% {
+    transform: scale(1);
+    filter: none;
   }
 }
 
@@ -211,27 +265,30 @@ button.tt-free.is-selected:hover::after {
   display: grid;
   justify-items: center;
   gap: 0.125rem;
-  min-height: 56px;
-  padding: 0.375rem 0;
-  border: 1px solid var(--rule);
+  min-height: 58px;
+  padding: 0.4rem 0;
+  border: 1px solid var(--rule-strong);
   border-radius: var(--r-control);
-  background: var(--sheet);
+  background: var(--surface);
+  transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease);
 }
 
 .tt-day-name {
   font-size: 0.75rem;
+  font-weight: 500;
   color: var(--ink-3);
 }
 
 .tt-day-num {
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variation-settings: "wdth" var(--w-condensed);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.05;
 }
 
-.tt-day.is-today .tt-day-num {
-  color: var(--board);
+.tt-day.is-today .tt-day-name {
+  color: var(--oxblood);
 }
 
 .tt-day.is-active {
@@ -246,37 +303,41 @@ button.tt-free.is-selected:hover::after {
 
 .tt-compact-date {
   margin: 1rem 0 0.5rem;
-  font-weight: 650;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 1.125rem;
+  font-weight: 500;
 }
 
 .tt-list {
   display: grid;
-  gap: 0.375rem;
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid var(--rule-solid);
 }
 
 .tt-list-row {
   display: grid;
-  grid-template-columns: 6.25rem minmax(0, 1fr);
+  grid-template-columns: 5.75rem minmax(0, 1fr);
   align-items: center;
   gap: 0.5rem;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--rule-solid);
 }
 
 .tt-list-time {
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--ink-2);
-  font-variation-settings: "wdth" var(--w-condensed);
 }
 
 .tt-list .tt-cell {
-  min-height: 48px;
+  min-height: 46px;
 }
 
 .tt-list button.tt-free::before {
-  content: "Free";
+  content: "Open";
   font-size: 0.8125rem;
   color: var(--ink-3);
 }
@@ -301,27 +362,42 @@ button.tt-free.is-selected:hover::after {
 .legend li {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
 }
 
 .legend-swatch {
   display: inline-block;
   width: 14px;
   height: 14px;
+  border-radius: 4px;
   border: 1px solid var(--rule-strong);
-  border-radius: 3px;
 }
 
 .legend-swatch.tt-free {
-  background: var(--sheet);
+  background: var(--surface);
 }
 
 .legend-swatch.tt-office {
-  background: var(--board-tint);
-  border-color: var(--board-line);
+  border-color: var(--oxblood-line);
+  box-shadow: inset 3px 0 0 var(--oxblood);
 }
 
+.legend-swatch.tt-booked {
+  border-color: var(--rule);
+}
+
+.legend-swatch.tt-pending,
 .legend-swatch.tt-mine {
-  background: var(--highlight);
-  border-color: #d9bf2b;
+  border-color: var(--pending-line);
+  box-shadow: inset 3px 0 0 #d39a32;
+}
+
+.legend-swatch.tt-approved {
+  border-color: var(--ivy);
+  box-shadow: none;
+}
+
+.legend-swatch.tt-completed {
+  border-color: var(--rule-strong);
+  box-shadow: inset 3px 0 0 #a9a2a6;
 }

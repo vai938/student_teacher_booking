@@ -32,8 +32,9 @@ export function EmptyState({ title, children, action }) {
   return (
     <div className="empty-state">
       <svg className="empty-state-art" width="72" height="48" viewBox="0 0 72 48" aria-hidden="true" focusable="false">
-        <rect x="0.5" y="0.5" width="71" height="47" rx="6" fill="#fff" stroke="#c2c9c3" />
-        <path d="M18 1v46M36 1v46M54 1v46M1 16h70M1 32h70" stroke="#dce1dc" />
+        <rect x="0.5" y="0.5" width="71" height="47" rx="7" fill="#fff" stroke="#d9d2cd" />
+        <path d="M18 1v46M36 1v46M54 1v46M1 16h70M1 32h70" stroke="#ece7e3" />
+        <rect x="38.5" y="18.5" width="13" height="11" rx="2.5" fill="#f7ecec" stroke="#7b1e2b" />
       </svg>
       <h3 className="empty-state-title">{title}</h3>
       {children && <p className="empty-state-text">{children}</p>}

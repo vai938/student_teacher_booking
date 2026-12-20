@@ -4,6 +4,8 @@
   "private": true,
   "description": "Student–teacher appointment booking with role-based portals, built on React and Firebase.",
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "firebase": "^9.23.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

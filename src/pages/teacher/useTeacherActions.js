@@ -81,7 +81,7 @@ export function useTeacherActions() {
           {!started && (
             <button
               type="button"
-              className={`btn btn-primary${cls}`}
+              className={`btn btn-approve${cls}`}
               onClick={() => approve(appt)}
               disabled={busy === `approve-${appt.id}`}
             >

@@ -15,7 +15,7 @@ export default class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children;
     return (
       <main className="container fallback-page" id="main">
-        <h1 className="condensed">This page hit an error</h1>
+        <h1 className="display">This page hit an error</h1>
         <p className="muted">
           Reloading usually fixes it. If it keeps happening, sign out and back in.
         </p>

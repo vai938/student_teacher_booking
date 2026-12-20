@@ -5,7 +5,7 @@ export default function ConfigNotice() {
   return (
     <main className="container gate-page" id="main">
       <div className="config-notice">
-        <h1 className="condensed">Sign-in isn't set up on this deployment</h1>
+        <h1 className="display">Sign-in isn't set up on this deployment</h1>
         <p className="muted">
           The portals need a Firebase project. Add the <code>REACT_APP_FIREBASE_*</code> variables listed in{" "}
           <code>.env.example</code> to the hosting environment and redeploy.

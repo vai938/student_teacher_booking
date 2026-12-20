@@ -10,6 +10,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   BOOKING_HORIZON_WEEKS,
   SLOTS,
+  STATUS,
   addDays,
   fmt,
   formatSlotRange,
@@ -155,8 +156,15 @@ function TeacherWeek({ teacher, bookings }) {
     const key = slotKey(date, time);
     const own = maps.mine.get(key);
     if (own) {
-      const label = statusLabel(statusOf(own));
-      return { state: "mine", title: "Yours", detail: label, describe: `your request, ${label.toLowerCase()}` };
+      const status = statusOf(own);
+      const label = statusLabel(status);
+      const confirmed = status === STATUS.APPROVED;
+      return {
+        state: confirmed ? "approved" : "pending",
+        title: confirmed ? "Confirmed" : "Your request",
+        detail: confirmed ? "Your appointment" : label,
+        describe: `your request, ${label.toLowerCase()}`,
+      };
     }
     if (isPastSlot(date, time)) return { state: "past", title: "", describe: "past" };
     if (maps.taken.has(key)) return { state: "booked", title: "Booked", describe: "already booked" };
@@ -193,7 +201,7 @@ function TeacherWeek({ teacher, bookings }) {
           <Link to={`${location.pathname}?view=find`} className="back-link">
             All teachers
           </Link>
-          <h2 className="book-teacher condensed">{teacher.name}</h2>
+          <h2 className="book-teacher display">{teacher.name}</h2>
           <p className="book-teacher-meta">
             {teacher.department}
             {teacher.subject ? <span className="book-teacher-subjects">{teacher.subject}</span> : null}
@@ -313,7 +321,10 @@ function Legend() {
         <span className="legend-swatch tt-booked" aria-hidden="true" /> Booked
       </li>
       <li>
-        <span className="legend-swatch tt-mine" aria-hidden="true" /> Your requests
+        <span className="legend-swatch tt-pending" aria-hidden="true" /> Your request, pending
+      </li>
+      <li>
+        <span className="legend-swatch tt-approved" aria-hidden="true" /> Confirmed
       </li>
     </ul>
   );
@@ -395,6 +406,10 @@ function Confirmation({ booking, teacher, onViewAll, onAnother }) {
   const day = parseISODate(booking.date);
   return (
     <div className="panel confirmation" role="status">
+      <svg className="confirmation-mark" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+        <circle className="confirmation-ring" cx="22" cy="22" r="20" fill="none" strokeWidth="2" />
+        <path className="confirmation-tick" d="M13.5 22.5l5.5 5.5 11.5-12" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
       <h3 className="panel-title" tabIndex={-1} ref={ref}>
         Request sent
       </h3>

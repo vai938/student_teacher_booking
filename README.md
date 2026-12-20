@@ -9,7 +9,13 @@ and decides which sign-ups get teacher access.
 opens all three portals on sample data that lives only in your browser tab, so you can try the
 teacher and admin views without an account.
 
-![Student booking view](docs/screenshots/booking.jpg)
+![CampusConnect home page with the booking walkthrough](docs/screenshots/landing.jpg)
+
+The home page opens on a working preview of one booking seen from both sides: the student picks a
+slot on Dr. Iyer's week, the request lands in her queue, she approves it and the student's slot turns
+green. It's built from the app's own timetable and appointment components, plays once when it scrolls
+into view, can be replayed or driven by clicking any open slot, and shows the finished state with
+step-by-step controls when the device asks for reduced motion.
 
 Built with React 18 (Create React App), React Router 6, Firebase Authentication and Cloud Firestore.
 The original project report and a screen recording of the first version are in the repo
@@ -40,6 +46,26 @@ The original project report and a screen recording of the first version are in t
 Every screen has loading skeletons, empty states and recoverable errors. The layout works down to
 a 390px-wide phone, where the timetable becomes a day strip with a slot list. Everything is usable
 with a keyboard (arrow keys move around the timetable) and respects `prefers-reduced-motion`.
+
+## Screens
+
+| Student booking | Teacher request queue |
+| --- | --- |
+| ![Student booking a slot on a teacher's timetable](docs/screenshots/booking.jpg) | ![Teacher request queue with approve and decline](docs/screenshots/teacher.jpg) |
+| **Teacher timetable** | **Faculty admin directory** |
+| ![Teacher's weekly timetable with pending and confirmed bookings](docs/screenshots/teacher-timetable.jpg) | ![Faculty directory with teacher account status](docs/screenshots/admin.jpg) |
+
+![The walkthrough, the student timetable and the teacher queue at 390px](docs/screenshots/mobile.jpg)
+
+### Design
+
+Light mode throughout. Oxblood (`#7B1E2B`) is the brand colour and marks anything you act on: the
+slot you've picked, primary buttons, the current tab. Status colours are kept separate and always
+paired with a text label: amber for pending, ivy green (`#2E6A4F`) for confirmed, warm greys for
+completed and cancelled. Names and headings are set in Newsreader, timetable data and the interface in
+Geist; both are self-hosted from npm (`@fontsource-variable/*`), so there are no third-party font
+requests. Motion is reserved for the home-page walkthrough and for responses to what you do (picking a
+slot, sending a request, approving one), and all of it is switched off under `prefers-reduced-motion`.
 
 ## How a booking works
 
