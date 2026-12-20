@@ -7,16 +7,31 @@ import StudentPortal from "../student/StudentPortal";
 import TeacherPortal from "../teacher/TeacherPortal";
 
 const PORTALS = {
-  student: { label: "Student", who: "Riya Kapoor, a second-year student", Component: StudentPortal },
-  teacher: { label: "Teacher", who: "Dr. Meera Iyer, Computer Science", Component: TeacherPortal },
-  admin: { label: "Faculty admin", who: "the faculty admin", Component: AdminPortal },
+  student: {
+    label: "Student",
+    who: "Riya Kapoor, a second-year student",
+    does: "Search the directory, book a slot on a teacher's week, follow your requests.",
+    Component: StudentPortal,
+  },
+  teacher: {
+    label: "Teacher",
+    who: "Dr. Meera Iyer, Computer Science",
+    does: "Approve or decline requests, publish office hours, close past sessions.",
+    Component: TeacherPortal,
+  },
+  admin: {
+    label: "Faculty admin",
+    who: "the faculty admin",
+    does: "Maintain the directory and approve teacher accounts.",
+    Component: AdminPortal,
+  },
 };
 
 /** /demo – explains the demo and lets the visitor pick a portal. */
 export function DemoIndex() {
   return (
     <main id="main" className="container demo-index">
-      <h1 className="condensed demo-index-title">Try CampusConnect with sample data</h1>
+      <h1 className="display demo-index-title">Try CampusConnect with sample data</h1>
       <p className="demo-index-lede">
         The demo runs entirely in your browser with made-up people and appointments. Nothing you do here is saved to
         the real database, and a reload resets everything. Switch roles at any time: a request you send as the
@@ -26,8 +41,14 @@ export function DemoIndex() {
         {Object.entries(PORTALS).map(([key, p]) => (
           <li key={key}>
             <Link to={`/demo/${key}`} className="demo-choice">
-              <span className="demo-choice-label">{p.label}</span>
+              <span className="demo-choice-label">
+                {p.label}
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                  <path d="M4 9h10M10 5l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
               <span className="demo-choice-who">Signed in as {p.who}</span>
+              <span className="demo-choice-does">{p.does}</span>
             </Link>
           </li>
         ))}

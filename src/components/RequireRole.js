@@ -53,7 +53,7 @@ function PendingTeacher({ session }) {
   return (
     <main className="container gate-page" id="main">
       <div className="gate-card">
-        <h1 className="condensed">Your teacher account is waiting for approval</h1>
+        <h1 className="display">Your teacher account is waiting for approval</h1>
         <p className="muted">
           A faculty admin links each teacher account to its entry in the faculty directory. Once they approve{" "}
           <strong>{sessionName(session)}</strong> ({session.user.email}), this page becomes your request queue and

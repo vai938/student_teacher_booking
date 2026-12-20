@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { LogoMark } from "../../components/Logo";
 import { ROLES, ROLE_ORDER } from "../../lib/roles";
 
 const CAPABILITIES = {
@@ -42,7 +43,7 @@ export default function AuthLayout({ role, title, intro, children, footer, switc
       <div className="container auth-inner">
         <section className="auth-form-col" aria-labelledby="auth-title">
           {switchTarget && <RoleSwitch role={role} target={switchTarget} />}
-          <h1 id="auth-title" className="auth-title condensed">
+          <h1 id="auth-title" className="auth-title display">
             {title}
           </h1>
           {intro && <p className="auth-intro">{intro}</p>}
@@ -50,12 +51,16 @@ export default function AuthLayout({ role, title, intro, children, footer, switc
           {footer && <div className="auth-footer">{footer}</div>}
         </section>
         <aside className="auth-aside" aria-label={`What you can do in the ${ROLES[role].portalName.toLowerCase()}`}>
+          <LogoMark size={36} className="auth-aside-mark" />
           <p className="auth-aside-title">{ROLES[role].portalName}</p>
           <ul className="auth-aside-list">
             {CAPABILITIES[role].map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
+          <p className="auth-aside-foot">
+            Want to look around first? <Link to={`/demo/${role}`} className="text-link">Open the {ROLES[role].label.toLowerCase()} demo</Link>.
+          </p>
         </aside>
       </div>
     </main>

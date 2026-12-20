@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
+import Monogram from "../../components/Monogram";
 import { EmptyState, ErrorState, ListSkeleton } from "../../components/States";
 import { useData } from "../../data/DataContext";
 import { useAction } from "../../hooks/useAction";
@@ -105,15 +106,23 @@ export default function FacultyAdmin({ faculty, accounts }) {
                     return (
                       <tr key={t.id}>
                         <th scope="row" data-label="Teacher">
-                          {t.name}
+                          <span className="person">
+                            <Monogram name={t.name} />
+                            <span className="person-text">
+                              <span className="person-name">{t.name}</span>
+                              {t.email && <span className="person-sub">{t.email}</span>}
+                            </span>
+                          </span>
                         </th>
                         <td data-label="Department">{t.department}</td>
                         <td data-label="Subjects">{t.subject}</td>
                         <td data-label="Teacher account">
                           {account ? (
-                            <span className="linked">{account.email || "Linked"}</span>
+                            <span className="link-state is-linked linked" title={account.email || undefined}>
+                              Linked{account.email ? `, ${account.email}` : ""}
+                            </span>
                           ) : (
-                            <span className="muted">Not linked</span>
+                            <span className="link-state">Not linked</span>
                           )}
                         </td>
                         <td className="row-actions">

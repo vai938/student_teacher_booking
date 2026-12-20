@@ -1,6 +1,15 @@
 import { useId, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import Monogram from "../../components/Monogram";
 import { EmptyState, ErrorState, ListSkeleton } from "../../components/States";
+
+function subjectsOf(teacher) {
+  const list = (teacher.subject || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return list.length ? [...new Set(list)] : ["General consultation"];
+}
 
 export function departmentsOf(list) {
   return [...new Set(list.map((t) => (t.department || "").trim()).filter(Boolean))].sort((a, b) =>
@@ -98,11 +107,20 @@ export default function FacultyDirectory({ faculty }) {
         <ul className="faculty-list">
           {visible.map((t) => (
             <li key={t.id} className="faculty-row">
-              <div className="faculty-main">
-                <h3 className="faculty-name">{t.name || "Unnamed teacher"}</h3>
-                <p className="faculty-dept">{t.department || "Department not set"}</p>
+              <div className="faculty-main person">
+                <Monogram name={t.name} />
+                <div className="person-text">
+                  <h3 className="faculty-name">{t.name || "Unnamed teacher"}</h3>
+                  <p className="faculty-dept">{t.department || "Department not set"}</p>
+                </div>
               </div>
-              <p className="faculty-subjects">{t.subject || "General consultation"}</p>
+              <ul className="faculty-subjects tag-list" aria-label="Subjects">
+                {subjectsOf(t).map((s) => (
+                  <li key={s} className="tag">
+                    {s}
+                  </li>
+                ))}
+              </ul>
               <Link
                 className="btn btn-secondary btn-sm faculty-cta"
                 to={`${location.pathname}?view=book&teacher=${encodeURIComponent(t.id)}`}

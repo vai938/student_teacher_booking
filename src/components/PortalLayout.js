@@ -31,7 +31,7 @@ export default function PortalLayout({ title, subtitle, facts = [], views, activ
       <div className="portal-head">
         <div className="container portal-head-inner">
           <div className="portal-title-block">
-            <h1 className="portal-title condensed">{title}</h1>
+            <h1 className="portal-title display">{title}</h1>
             {subtitle && <p className="portal-subtitle">{subtitle}</p>}
           </div>
           {facts.length > 0 && (

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fmt, formatSlotRange, formatSlotStart, toISODate } from "../lib/schedule";
 
 /**
@@ -6,9 +6,11 @@ import { fmt, formatSlotRange, formatSlotStart, toISODate } from "../lib/schedul
  * On narrow screens it switches to a day strip plus a single-day slot list.
  *
  * renderCell(isoDate, slot) returns:
- *   { state, title, detail, selected, onSelect, describe }
+ *   { state, title, detail, selected, onSelect, describe, marker }
  * where `state` is one of: free | office | booked | mine | pending | approved |
  * completed | declined | past. Cells with `onSelect` render as buttons.
+ * `marker` is an optional string exposed as data-marker (used by the
+ * landing-page walkthrough to find a cell).
  */
 export default function Timetable({
   days,
@@ -66,7 +68,7 @@ export default function Timetable({
           })}
         </div>
         <p className="tt-compact-date">{fmt.dayLong(day)}</p>
-        <ul className="tt-list" aria-label={caption ? `${caption}, ${fmt.dayLong(day)}` : fmt.dayLong(day)}>
+        <ul key={iso} className="tt-list" aria-label={caption ? `${caption}, ${fmt.dayLong(day)}` : fmt.dayLong(day)}>
           {slots.map((slot) => (
             <li key={slot} className="tt-list-row">
               <span className="tt-list-time">{formatSlotRange(slot)}</span>
@@ -106,7 +108,7 @@ export default function Timetable({
                 {formatSlotStart(slot)}
               </th>
               {days.map((d, c) => (
-                <td key={toISODate(d)}>
+                <td key={toISODate(d)} className={toISODate(d) === todayISO ? "is-today-col" : undefined}>
                   <Cell cell={renderCell(toISODate(d), slot)} day={d} slot={slot} r={r} c={c} hint={freeHint} />
                 </td>
               ))}
@@ -118,11 +120,26 @@ export default function Timetable({
   );
 }
 
+/** True for a moment after a cell's state changes, so the change can be shown. */
+function useFresh(state) {
+  const previous = useRef(state);
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    if (previous.current === state) return undefined;
+    previous.current = state;
+    setFresh(true);
+    const t = setTimeout(() => setFresh(false), 700);
+    return () => clearTimeout(t);
+  }, [state]);
+  return fresh;
+}
+
 function Cell({ cell, day, slot, r, c, hint }) {
-  const { state = "free", title, detail, selected, onSelect, describe } = cell || {};
+  const { state = "free", title, detail, selected, onSelect, describe, marker } = cell || {};
+  const fresh = useFresh(state);
   const when = `${fmt.dayMedium(day)}, ${formatSlotRange(slot)}`;
   const label = `${when}: ${describe || title || state}`;
-  const className = `tt-cell tt-${state}${selected ? " is-selected" : ""}`;
+  const className = `tt-cell tt-${state}${selected ? " is-selected" : ""}${fresh ? " is-fresh" : ""}`;
   const body = (
     <>
       <span className="tt-cell-title">{title}</span>
@@ -141,13 +158,14 @@ function Cell({ cell, day, slot, r, c, hint }) {
         data-r={r}
         data-c={c}
         data-hint={hint}
+        data-marker={marker}
       >
         {body}
       </button>
     );
   }
   return (
-    <div className={className}>
+    <div className={className} data-marker={marker}>
       <span className="visually-hidden">{label}</span>
       <span className="tt-cell-inner" aria-hidden="true">
         {body}
