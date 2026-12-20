@@ -1,0 +1,327 @@
+/* --- Weekly timetable ---------------------------------------------------- */
+.tt-scroll {
+  overflow-x: auto;
+  margin: 0 -2px;
+  padding: 2px;
+}
+
+.tt {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+
+.tt-corner,
+.tt-time {
+  width: 3.5rem;
+}
+
+.tt-head {
+  padding: 0 0 0.375rem;
+  text-align: left;
+  font-weight: 400;
+  vertical-align: bottom;
+}
+
+.tt-head-name {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.tt-head-num {
+  display: block;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variation-settings: "wdth" var(--w-condensed);
+}
+
+.tt-head.is-today .tt-head-num {
+  color: var(--board);
+}
+
+.tt-head.is-today .tt-head-num::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--board);
+}
+
+.tt-time {
+  padding-right: 0.25rem;
+  text-align: right;
+  vertical-align: top;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-3);
+  font-variation-settings: "wdth" var(--w-condensed);
+}
+
+/* Visual lunch break between the morning and afternoon blocks. */
+.tt-after-break > * {
+  padding-top: 0.875rem;
+}
+
+.tt td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.tt-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-cell);
+  background: var(--sheet);
+  text-align: left;
+  line-height: 1.2;
+  overflow: hidden;
+  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.tt-cell-inner {
+  display: contents;
+}
+
+.tt-cell-title {
+  position: relative;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-cell-detail {
+  position: relative;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.tt-cell:hover {
+  border-color: var(--ink-3);
+}
+
+button.tt-free:hover::after {
+  content: attr(data-hint);
+  position: absolute;
+  inset: auto 0.5rem auto 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--board);
+}
+
+button.tt-free.is-selected:hover::after {
+  content: none;
+}
+
+.tt-office {
+  background: var(--board-tint);
+  border-color: var(--board-line);
+  color: #1d3d34;
+}
+
+.tt-booked {
+  background: repeating-linear-gradient(-45deg, #eef0ee 0 6px, #e5e8e5 6px 12px);
+  border-color: var(--rule);
+  color: var(--ink-3);
+}
+
+.tt-past {
+  background: transparent;
+  border-style: dashed;
+  border-color: #e3e7e3;
+}
+
+.tt-pending {
+  background: var(--pending-bg);
+  border-color: #ead48a;
+}
+
+.tt-approved {
+  background: var(--board);
+  border-color: var(--board);
+  color: #fff;
+}
+
+.tt-approved .tt-cell-detail {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.tt-completed {
+  background: var(--completed-bg);
+  border-color: #d3d9de;
+  color: var(--completed-ink);
+}
+
+/* Highlighter: the student's own slots and the current selection.
+   The fill sweeps in left to right like a marker stroke. */
+.tt-mine,
+.tt-cell.is-selected {
+  border-color: #d9bf2b;
+  background-color: var(--sheet);
+  background-image: linear-gradient(100deg, var(--highlight) 0%, var(--highlight) 96%, rgba(246, 220, 76, 0.55) 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  color: var(--highlight-ink);
+}
+
+.tt-cell.is-selected {
+  animation: highlighter 0.42s var(--ease) both;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.tt-mine .tt-cell-detail,
+.tt-cell.is-selected .tt-cell-detail {
+  color: var(--highlight-ink);
+}
+
+@keyframes highlighter {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+/* --- Compact (phones): day strip + list ---------------------------------- */
+.tt-daystrip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.tt-day {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  min-height: 56px;
+  padding: 0.375rem 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
+  background: var(--sheet);
+}
+
+.tt-day-name {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.tt-day-num {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variation-settings: "wdth" var(--w-condensed);
+}
+
+.tt-day.is-today .tt-day-num {
+  color: var(--board);
+}
+
+.tt-day.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.tt-day.is-active .tt-day-name,
+.tt-day.is-active .tt-day-num {
+  color: #fff;
+}
+
+.tt-compact-date {
+  margin: 1rem 0 0.5rem;
+  font-weight: 650;
+}
+
+.tt-list {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tt-list-row {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tt-list-time {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variation-settings: "wdth" var(--w-condensed);
+}
+
+.tt-list .tt-cell {
+  min-height: 48px;
+}
+
+.tt-list button.tt-free::before {
+  content: "Free";
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.tt-list button.tt-free.is-selected::before,
+.tt-list button.tt-free:hover::before {
+  content: none;
+}
+
+/* --- Legend -------------------------------------------------------------- */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+}
+
+.legend-swatch.tt-free {
+  background: var(--sheet);
+}
+
+.legend-swatch.tt-office {
+  background: var(--board-tint);
+  border-color: var(--board-line);
+}
+
+.legend-swatch.tt-mine {
+  background: var(--highlight);
+  border-color: #d9bf2b;
+}
