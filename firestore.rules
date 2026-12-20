@@ -1,0 +1,427 @@
+rules_version = '2';
+
+// =============================================================================
+// CampusConnect: Cloud Firestore security rules
+// =============================================================================
+//
+// ROLES
+//   Roles are never read from a document the user can write.
+//   - admin:   /admins/{uid} exists. The project owner creates it in the
+//              Firebase console. Clients may only `get` their own admins doc.
+//   - teacher: /teacherAccounts/{uid} exists. Only an admin creates it, when
+//              approving a teacher. `directoryId` points at the teacher's
+//              /teachers/{id} directory entry. Appointments are keyed by
+//              that directory id.
+//   - student: any other signed-in user.
+//   The client-written `role` and `requestedRole` fields on /users docs grant
+//   nothing. They are only a request that an admin reviews.
+//
+// DOUBLE-BOOKING GUARD
+//   A booking is created in the same batch as /slotLocks/{teacherId_date_slot}.
+//   Each rule checks the other with existsAfter()/getAfter(). Locks can never
+//   be updated, so a second booking for a taken slot turns into an update of
+//   the existing lock, is denied, and the whole batch fails.
+//
+// COST
+//   get()/exists()/getAfter()/existsAfter() calls are capped at 10 per
+//   single-document request and 20 per batch or transaction. Repeated reads of
+//   the same path are served from a per-request cache. Every check below
+//   tests request data first and reads documents last, so a request that
+//   fails a cheap check never pays for a read.
+//
+// Anything not matched below is denied (Firestore's default).
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Generic helpers
+    // -------------------------------------------------------------------------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    // Literal document paths (one helper per collection read by these rules).
+    function adminPath(id)          { return /databases/$(database)/documents/admins/$(id); }
+    function teacherAccountPath(id) { return /databases/$(database)/documents/teacherAccounts/$(id); }
+    function teacherPath(id)        { return /databases/$(database)/documents/teachers/$(id); }
+    function appointmentPath(id)    { return /databases/$(database)/documents/appointments/$(id); }
+    function lockPath(id)           { return /databases/$(database)/documents/slotLocks/$(id); }
+
+    // A string whose length is between min and max, inclusive.
+    function validString(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    // Can be used as a single path segment: no slash, 1 to 1500 characters.
+    function validDocId(v) {
+      return v is string && v.size() > 0 && v.size() <= 1500 && v.matches('[^/]+');
+    }
+
+    // The keys of `data` are exactly `keys`: none missing, none extra.
+    function hasExactly(data, keys) {
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    // The only top-level fields this write changes are in `keys`.
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // -------------------------------------------------------------------------
+    // Schedule helpers (shared by appointments and slot locks)
+    // -------------------------------------------------------------------------
+
+    // Bookable times, mapped to the compact code used in slot-lock ids.
+    function slotCodes() {
+      return {
+        '09:00 AM': '0900',
+        '10:00 AM': '1000',
+        '11:00 AM': '1100',
+        '01:30 PM': '1330',
+        '02:30 PM': '1430',
+        '03:30 PM': '1530',
+        '04:30 PM': '1630'
+      };
+    }
+
+    // Calendar date in YYYY-MM-DD form.
+    function validDate(d) {
+      return d is string && d.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
+    }
+
+    function validTime(t) {
+      return t is string && t in slotCodes();
+    }
+
+    // Lock id for a teacher/date/time. Callers must check validTime(time) first.
+    function lockIdFor(teacherId, date, time) {
+      return teacherId + '_' + date + '_' + slotCodes()[time];
+    }
+
+    // -------------------------------------------------------------------------
+    // Role helpers (each one costs a document read, so call them last)
+    // -------------------------------------------------------------------------
+
+    function isAdmin() {
+      return signedIn() && exists(adminPath(uid()));
+    }
+
+    function isTeacher() {
+      return signedIn() && exists(teacherAccountPath(uid()));
+    }
+
+    // The caller's /teachers directory id. Only meaningful when isTeacher().
+    function teacherDirectoryId() {
+      return get(teacherAccountPath(uid())).data.directoryId;
+    }
+
+    // True if the caller is the approved teacher for directory entry `id`.
+    // exists() and get() hit the same path, so this counts as one read.
+    function isTeacherFor(id) {
+      return isTeacher() && teacherDirectoryId() == id;
+    }
+
+    // =========================================================================
+    // /admins/{adminUid}: written only from the console
+    // =========================================================================
+    match /admins/{adminUid} {
+      allow get: if signedIn() && adminUid == uid();
+      allow list, write: if false;
+    }
+
+    // =========================================================================
+    // /teacherAccounts/{accountUid}: approved teacher identities
+    // =========================================================================
+    function validTeacherAccount(d) {
+      return hasExactly(d, ['directoryId', 'name', 'email', 'approvedAt', 'approvedBy'])
+        && validDocId(d.directoryId)
+        && validString(d.name, 1, 120)
+        && validString(d.email, 0, 254)
+        && d.approvedAt is timestamp
+        && d.approvedBy is string
+        && exists(teacherPath(d.directoryId));
+    }
+
+    match /teacherAccounts/{accountUid} {
+      allow get: if signedIn() && (accountUid == uid() || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if signedIn()
+        && request.resource.data.approvedAt == request.time
+        && request.resource.data.approvedBy == uid()
+        && isAdmin()
+        && validTeacherAccount(request.resource.data);
+
+      allow update: if isAdmin() && validTeacherAccount(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // /users/{userId}: profiles
+    //   Current docs use the auth uid as the document id.
+    //   Legacy docs have random ids and a `uid` field. Their owner can read
+    //   them but nobody can write them from a client.
+    // =========================================================================
+    function profileKeys() {
+      return ['uid', 'name', 'email', 'authProvider', 'requestedRole', 'createdAt'];
+    }
+
+    match /users/{userId} {
+      allow get: if signedIn()
+        && (userId == uid() || resource.data.uid == uid() || isAdmin());
+
+      // Owner: where("uid", "==", uid). Admin: any query, including
+      // where("requestedRole", "==", "teacher") and the legacy where("role", ...).
+      allow list: if signedIn() && (resource.data.uid == uid() || isAdmin());
+
+      allow create: if signedIn()
+        && userId == uid()
+        && hasExactly(request.resource.data, profileKeys())   // `role` can never be set
+        && request.resource.data.uid == uid()
+        && validString(request.resource.data.name, 1, 80)
+        && validString(request.resource.data.email, 0, 254)
+        && request.resource.data.authProvider in ['local', 'google']
+        && request.resource.data.requestedRole in ['student', 'teacher']
+        && request.resource.data.createdAt == request.time;
+
+      // The owner may rename themselves. Nothing else changes. Legacy docs
+      // (id != auth uid) fail the first check.
+      allow update: if signedIn()
+        && userId == uid()
+        && onlyChanges(['name'])
+        && validString(request.resource.data.name, 1, 80);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // /teachers/{teacherId}: faculty directory
+    // =========================================================================
+    function teacherKeys() {
+      return ['name', 'department', 'subject', 'email', 'uid', 'createdAt'];
+    }
+
+    // Shape of a directory entry. Legacy entries may lack `email` (and, to be
+    // safe, `createdAt`), so both are type-checked only when present. `uid` is
+    // set when an admin links an approved teacher account.
+    function validTeacherEntry(d) {
+      return d.keys().hasOnly(teacherKeys())
+        && validString(d.name, 1, 120)
+        && validString(d.department, 1, 120)
+        && validString(d.subject, 1, 160)
+        && validString(d.get('email', ''), 0, 254)
+        && (!('createdAt' in d) || d.createdAt is timestamp)
+        && (!('uid' in d) || validString(d.uid, 1, 128));
+    }
+
+    match /teachers/{teacherId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['name', 'department', 'subject', 'email', 'createdAt'])
+        && validTeacherEntry(request.resource.data)
+        && isAdmin();
+
+      allow update: if signedIn()
+        && validTeacherEntry(request.resource.data)
+        && isAdmin();
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // /appointments/{apptId}
+    //   type "booking":      a student request. Always created with its slot lock.
+    //   type "office-hours": a session a teacher publishes. Readable by
+    //                        any signed-in user.
+    //   Legacy docs (no `type`, no `teacherId`) stay readable by admins and by
+    //   their student via `studentUid`. Nobody can write them from a client.
+    // =========================================================================
+    function bookingKeys() {
+      return ['type', 'studentUid', 'studentName', 'studentEmail', 'teacherId',
+              'teacherName', 'teacherEmail', 'department', 'subject', 'date',
+              'time', 'reason', 'status', 'createdAt'];
+    }
+
+    function officeHoursKeys() {
+      return ['type', 'teacherId', 'teacherUid', 'teacherName', 'teacherEmail',
+              'createdBy', 'date', 'time', 'department', 'subject', 'reason',
+              'status', 'createdAt'];
+    }
+
+    function appointmentStatuses() {
+      return ['Pending', 'Approved', 'Completed', 'Rejected', 'Cancelled'];
+    }
+
+    // Booking create. The same batch must create
+    // /slotLocks/{teacherId_date_slot} pointing back at this booking.
+    // Cost: 1 exists() on the teacher plus 1 cached read of the lock.
+    function validBookingCreate(apptId) {
+      let d = request.resource.data;
+      return hasExactly(d, bookingKeys())
+        && d.studentUid == uid()
+        && d.status == 'Pending'
+        && d.createdAt == request.time
+        && validString(d.studentName, 1, 120)
+        && validString(d.studentEmail, 0, 254)
+        && validDocId(d.teacherId)
+        && validString(d.teacherName, 0, 120)
+        && validString(d.teacherEmail, 0, 254)
+        && validString(d.department, 0, 120)
+        && validString(d.subject, 1, 120)
+        && validDate(d.date)
+        && validTime(d.time)
+        && validString(d.reason, 0, 1000)
+        && exists(teacherPath(d.teacherId))
+        && existsAfter(lockPath(lockIdFor(d.teacherId, d.date, d.time)))
+        && getAfter(lockPath(lockIdFor(d.teacherId, d.date, d.time))).data.bookingId == apptId;
+    }
+
+    // Office-hours create: only by the teacher who owns the directory entry.
+    function validOfficeHoursCreate() {
+      let d = request.resource.data;
+      return hasExactly(d, officeHoursKeys())
+        && d.teacherUid == uid()
+        && d.status == 'Approved'
+        && d.createdAt == request.time
+        && validDocId(d.teacherId)
+        && validString(d.teacherName, 0, 120)
+        && validString(d.teacherEmail, 0, 254)
+        && validString(d.createdBy, 0, 120)
+        && validDate(d.date)
+        && validTime(d.time)
+        && validString(d.department, 0, 120)
+        && validString(d.subject, 0, 120)
+        && validString(d.reason, 1, 1000)
+        && isTeacherFor(d.teacherId);
+    }
+
+    // A student cancels their own booking. Only status/updatedAt change.
+    function isStudentCancel() {
+      return resource.data.studentUid == uid()
+        && resource.data.type == 'booking'
+        && onlyChanges(['status', 'updatedAt'])
+        && resource.data.status in ['Pending', 'Approved']
+        && request.resource.data.status == 'Cancelled'
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // The teacher of record moves a booking or office-hours doc between
+    // statuses. If updatedAt is written it must be the server time.
+    function isTeacherStatusChange() {
+      return onlyChanges(['status', 'updatedAt'])
+        && request.resource.data.status in appointmentStatuses()
+        && (!('updatedAt' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.updatedAt == request.time)
+        && isTeacherFor(resource.data.teacherId);
+    }
+
+    match /appointments/{apptId} {
+      // Queries this has to satisfy:
+      //   student:  where("studentUid", "==", uid)
+      //   teacher:  where("teacherId", "==", <own directoryId>)
+      //   anyone:   where("teacherId", "==", X), where("type", "==", "office-hours")
+      //   admin:    unfiltered
+      allow read: if signedIn() && (
+        resource.data.studentUid == uid()
+        || resource.data.type == 'office-hours'
+        || isTeacherFor(resource.data.teacherId)
+        || isAdmin()
+      );
+
+      allow create: if signedIn() && (
+        (request.resource.data.type == 'booking' && validBookingCreate(apptId))
+        || (request.resource.data.type == 'office-hours' && validOfficeHoursCreate())
+      );
+
+      // Admins have no update path, as specified.
+      allow update: if signedIn() && (isStudentCancel() || isTeacherStatusChange());
+
+      allow delete: if signedIn() && (
+        (resource.data.studentUid == uid()
+          && resource.data.type == 'booking'
+          && resource.data.status == 'Pending')
+        || isTeacherFor(resource.data.teacherId)
+      );
+    }
+
+    // =========================================================================
+    // /slotLocks/{lockId}: one doc per taken teacher/date/slot
+    //   The id is `${teacherId}_${date}_${slotCode}`. Locks hold no personal
+    //   data, so any signed-in user can read them to grey out taken slots.
+    // =========================================================================
+
+    // The booking this lock reserves, as it will be after the batch. It must
+    // be the caller's active booking for exactly this slot.
+    function lockMatchesNewBooking(d) {
+      let booking = getAfter(appointmentPath(d.bookingId)).data;
+      return booking.type == 'booking'
+        && booking.studentUid == uid()
+        && booking.status in ['Pending', 'Approved']
+        && booking.teacherId == d.teacherId
+        && booking.date == d.date
+        && booking.time == d.time;
+    }
+
+    function validLockCreate(lockId) {
+      let d = request.resource.data;
+      return hasExactly(d, ['teacherId', 'date', 'time', 'slot', 'bookingId'])
+        && validDocId(d.teacherId)
+        && validDate(d.date)
+        && validTime(d.time)
+        && d.slot == slotCodes()[d.time]
+        && lockId == d.teacherId + '_' + d.date + '_' + d.slot
+        && validDocId(d.bookingId)
+        && lockMatchesNewBooking(d);
+    }
+
+    // The student who owns the referenced booking. Ownership is read with
+    // get(), i.e. before the batch, because the booking may be deleted in the
+    // same batch. After the batch the booking must be gone or inactive, so a
+    // student can never free a slot that their live booking still holds.
+    // If the booking no longer exists, get() fails and only teacher/admin apply.
+    function isLockOwnerReleasing() {
+      let bookingPath = appointmentPath(resource.data.bookingId);
+      return get(bookingPath).data.studentUid == uid()
+        && (!existsAfter(bookingPath)
+            || !(getAfter(bookingPath).data.status in ['Pending', 'Approved']));
+    }
+
+    match /slotLocks/{lockId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn() && validLockCreate(lockId);
+
+      // Never updatable. This is what rejects a second booking for a taken slot.
+      allow update: if false;
+
+      // Cost: at most 2 reads of the booking (before/after), 1 of the
+      // teacher account and 1 of the admin doc.
+      allow delete: if signedIn() && (
+        isLockOwnerReleasing()
+        || isTeacherFor(resource.data.teacherId)
+        || isAdmin()
+      );
+    }
+
+    // =========================================================================
+    // Legacy rosters from the original app: admins can read them, nobody writes.
+    // =========================================================================
+    match /student/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /teacher/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+  }
+}
